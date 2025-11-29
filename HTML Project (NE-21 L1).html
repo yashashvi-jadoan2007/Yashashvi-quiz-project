@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Colorful Quiz App</title>
+
+<style>
+body { 
+    font-family: 'Poppins', sans-serif; 
+    margin: 0; 
+    background: linear-gradient(135deg, #030340, #6599d0);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px;
+    color: #ffffff;
+}
+
+
+.card {
+    background: rgba(255, 255, 255, 0.15);
+    padding: 25px;
+    border-radius: 18px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    transition: 0.3s;
+    margin-bottom: 20px;
+}
+.card:hover { transform: scale(1.02); }
+
+
+button {
+    padding: 14px 20px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: 0.3s;
+    width: 100%;
+    font-weight: bold;
+}
+.start-btn { background: #fafcfc; color: #000; }
+.next-btn { background: #ffffff; color: rgb(21, 21, 21); }
+.submit-btn { background: #1dd1a1; color: #000; }
+
+button:hover { transform: scale(1.05); opacity: 0.9; }
+
+
+.option {
+    padding: 14px;
+    margin: 10px 0;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    cursor: pointer;
+    background: rgba(255,255,255,0.2);
+    transition: 0.3s ease;
+}
+.option:hover { background: rgba(255,255,255,0.4); }
+
+.correctOpt {
+    background: #3ae86e !important;
+    border-color: #fff;
+    color: #000;
+    box-shadow: 0 0 10px #00ff9d;
+}
+
+.wrongOpt {
+    background: #ff5252 !important;
+    border-color: #fff;
+    color: #000;
+    box-shadow: 0 0 10px #ff5252;
+}
+
+.hidden { display: none; }
+
+.review-title {
+    font-size: 22px;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.review-correct {
+    color: #00ff9d;
+    font-size: 17px;
+}
+
+.review-wrong {
+    color: #ff5252;
+    font-size: 17px;
+}
+
+.review-your {
+    font-size: 17px;
+    margin-top: 4px;
+}
+
+h1, h2, h3 { margin-top: 0; text-align: center; }
+</style>
+
+</head>
+<body>
+
+<div class="container" style="width: 850px;">
+
+
+
+<div id="userDetails" class="card">
+    <h1>Enter Your Details</h1>
+
+    <label>Name:</label>
+    <input type="text" id="name" style="width:100%; padding:10px; border-radius:10px; margin-bottom:10px;">
+
+    <label>Email:</label>
+    <input type="email" id="email" style="width:100%; padding:10px; border-radius:10px; margin-bottom:10px;">
+
+    <label>Password:</label>
+    <input type="password" id="password" style="width:100%; padding:10px; border-radius:10px; margin-bottom:20px;">
+
+    <button class="start-btn" onclick="saveDetails()">Continue ➜</button>
+</div>
+
+
+
+
+<div id="landing" class="card hidden">
+    <h1>🎉 Welcome to the Quiz Test 🎉</h1>
+    <p style="text-align:center;">Please read the instructions carefully before starting.</p>
+
+    <ul>
+        <li>Total Questions: 15</li>
+        <li>One answer allowed per question</li>
+        <li>No negative marking</li>
+    </ul>
+
+    <button class="start-btn" onclick="startTest()">🚀 Start Test</button>
+</div>
+
+
+
+
+<div id="quiz" class="card hidden">
+    <h2 id="qNo">Question</h2>
+    <p id="questionText" style="font-size:18px;"></p>
+
+    <div id="options"></div>
+
+    <button id="nextBtn" class="next-btn hidden" onclick="nextQuestion()">Next ➜</button>
+    <button id="submitBtn" class="submit-btn hidden" onclick="submitTest()">Submit Test ✔</button>
+</div>
+
+
+
+
+<div id="result" class="hidden">
+    <div class="card">
+        <h2>Your Score</h2>
+        <h3 id="scoreText"></h3>
+        <button class="start-btn" onclick="restartQuiz()">🔄 Restart Quiz</button>
+    </div>
+
+    <div class="card">
+        <h3>Review Answers</h3>
+        <div id="review"></div>
+    </div>
+</div>
+
+
+</div>
+
+<script>
+
+function escapeHTML(str) {
+    return str.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/* ---------------- QUESTION BANK ---------------- */
+const questionBank = [
+    { text: "What does HTML stand for?", options: ["HyperText Markup Language", "HighText Machine Language", "HyperTool Multi Language", "None"], correct: 0 },
+    { text: "Which tag adds line break?", options: ["<break>", "<br>", "<lb>", "<line>"], correct: 1 },
+    { text: "CSS used for?", options: ["Styling", "Database", "Backend", "None"], correct: 0 },
+    { text: "JavaScript is a?", options: ["Server-side", "Client-side scripting", "Database", "Markup"], correct: 1 },
+    { text: "Which tag is hyperlink?", options: ["<link>", "<a>", "<href>", "<url>"], correct: 1 },
+    { text: "Bootstrap is a?", options: ["Backend", "CSS Framework", "Library", "Tool"], correct: 1 },
+    { text: "CSS property for text color?", options: ["color", "text-color", "font-color", "bg"], correct: 0 },
+    { text: "Declare variable?", options: ["var", "let", "const", "All"], correct: 3 },
+    { text: "Remove last array item?", options: ["pop()", "push()", "shift()", "unshift()"], correct: 0 },
+    { text: "Italic text tag?", options: ["<italic>", "<i>", "<it>", "<em>"], correct: 1 },
+    { text: "Largest heading?", options: ["<h1>", "<h6>", "<head>", "<heading>"], correct: 0 },
+    { text: "Image alt text attribute?", options: ["alt", "src", "title", "name"], correct: 0 },
+    { text: "querySelector() does?", options: ["Select first element", "Select all", "Create element", "Delete element"], correct: 0 },
+    { text: "Create JS function?", options: ["function = my()", "function my()", "function: my()", "my = function()"], correct: 1 },
+    { text: "Event when clicked?", options: ["onclick", "onhover", "onpress", "onselect"], correct: 0 }
+];
+
+
+function getRandom15() {
+    return questionBank.sort(() => Math.random() - 0.5).slice(0, 15);
+}
+
+let questions = [];
+let index = 0;
+let answered = false;
+let responses = [];
+
+
+
+function saveDetails() {
+    let name = document.getElementById("name").value.trim();
+    let email = document.getElementById("email").value.trim();
+    let pass = document.getElementById("password").value.trim();
+
+    if (!name || !email || !pass) {
+        alert("Please fill all fields");
+        return;
+    }
+
+    document.getElementById("userDetails").classList.add("hidden");
+    document.getElementById("landing").classList.remove("hidden");
+}
+
+
+
+function startTest() {
+    document.getElementById("landing").classList.add("hidden");
+    document.getElementById("quiz").classList.remove("hidden");
+
+    questions = getRandom15();
+    index = 0;
+    responses = [];
+
+    loadQuestion();
+}
+
+
+
+function loadQuestion() {
+    const q = questions[index];
+
+    answered = false;
+
+    document.getElementById("qNo").innerText = `Question ${index + 1}/15`;
+    document.getElementById("questionText").innerText = escapeHTML(q.text);
+
+    const optBox = document.getElementById("options");
+    optBox.innerHTML = "";
+
+    q.options.forEach((opt, i) => {
+        let div = document.createElement("div");
+        div.className = "option";
+        div.innerHTML = escapeHTML(opt);
+        div.onclick = () => checkAnswer(div, i);
+        optBox.appendChild(div);
+    });
+
+    document.getElementById("nextBtn").classList.add("hidden");
+    document.getElementById("submitBtn").classList.add("hidden");
+}
+
+
+
+function checkAnswer(div, i) {
+    if (answered) return;
+    answered = true;
+
+    let options = document.querySelectorAll(".option");
+
+    if (i === questions[index].correct) {
+        div.classList.add("correctOpt");
+    } else {
+        div.classList.add("wrongOpt");
+        options[questions[index].correct].classList.add("correctOpt");
+    }
+
+    
+    responses.push({
+        user_answer: i,
+        correct_answer: questions[index].correct
+    });
+
+    if (index === 14) {
+        document.getElementById("submitBtn").classList.remove("hidden");
+    } else {
+        document.getElementById("nextBtn").classList.remove("hidden");
+    }
+}
+
+
+
+function nextQuestion() {
+    index++;
+    loadQuestion();
+}
+
+
+
+function submitTest() {
+    const score = responses.filter(r => r.user_answer === r.correct_answer).length;
+
+    document.getElementById("quiz").classList.add("hidden");
+    document.getElementById("result").classList.remove("hidden");
+
+    document.getElementById("scoreText").innerText = `${score} / 15`;
+
+    let html = "";
+
+    questions.forEach((q, i) => {
+        const userAns = responses[i].user_answer;
+        const correctAns = q.correct;
+
+        html += `
+            <div class="card">
+                <div class="review-title"><b>Q${i+1}:</b> ${escapeHTML(q.text)}</div>
+
+                <div class="review-correct">
+                    <b>Correct Answer:</b> ${escapeHTML(q.options[correctAns])}
+                </div>
+
+                <div class="review-your" style="color:${userAns === correctAns ? '#00ff9d' : '#ff5252'};">
+                    <b>Your Answer:</b> ${escapeHTML(q.options[userAns])}
+                </div>
+            </div>
+        `;
+    });
+
+    document.getElementById("review").innerHTML = html;
+}
+
+
+
+function restartQuiz() {
+    location.reload();
+}
+</script>
+
+</body>
+</html>
